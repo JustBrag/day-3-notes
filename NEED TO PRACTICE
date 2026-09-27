@@ -1,0 +1,556 @@
+day 2 review
+
+conf t
+vlan 101
+namevlan101.com
+exit
+int vlan 101
+ip add 10.100.10.65 255.255.255.192
+no shut
+
+ip dhcp excluded-address 10.100.10.65 10.100.10.70
+ip dhcp pool vlan101.com
+network 10.100.10.64 255.255.255.192 
+default-router 10.100.10.65 
+end
+
+int e0/0
+switchport mode access
+switchport access vlan 101
+end
+
+p1 
+conf t
+int e0/0 
+ap add dhcp
+no shut
+end
+
+
+implement CAS
+
+
+day 3
+
+r4
+conf t
+int lo101
+ip add 10.100.10.33 255.255.255.224
+
+int lo102
+ip add 10.100.10.65 255.255.255.224
+
+int lo103
+ip add 10.100.10.97 255.255.255.224
+
+int lo104
+ip add 10.100.10.129 255.255.255.224
+
+int lo105
+ip add 10.100.10.161 255.255.255.224
+
+int lo106
+ip add 10.100.10.193 255.255.255.224
+
+int lo107
+ip add 10.100.10.225 255.255.255.224
+
+int lo108
+ip add 10.100.10.1 255.255.255.224
+end
+
+
+if you try 10.100.10.100 255.255.255.224 on lo108 it will not work since it overlaps from lo103 10.100.10.97 255.255.255.224
+
+
+
+
+CISCO ROUTING PROTOCOLS
+to master routing, know "IM BODDS" 
+
+I- IS-IS(CCIE LEVEL) 
+
+M- MPLS (Multi protocol layer switching) (CCNP level)
+ encapsulations is faster
+------------------------
+DYNAMIC ROUTING
+B-BGP (BORDER GATEWAY PROTOCOL)(CCNP LEVEL, but preferable with exp. on CCNA)
+O-OSPF (OPEN SHORTEST PATH FIRST) 
+D- EIGRP (ENHANCE INTERIOR GATEWAY PROTOCOL) 
+-2 TYPES OF STATIC ROUTES
+S- STATIC ROUTING
+S*- DEFAULT STATIC (STUB ROUTING) 
+
+BEST PRACTICE IN ROUTING, THE TWO RULES OF PINGABLES.
+1. PING = DIKIT (CONNECTED END HOSTS ON THE NETWORK DEVICES  ON 1 CABLE)
+2. ROUTE =  NOT DIKIT ( TO PING NOT CONNECTED DEVICE, U NEED TO CONFIGURE ROUTING) 
+
+
+STATIC ROUTING
+
+-ADMINISTRATIVE DISTANCE(AD) is 2
+-Also known as MANUAL ROUTING
+-Applying static routes requires 2 way configuration
+*each router should route theirself vice versa 
+*DESTINATION UNREACHABLE MEANS THE POCKET WERE SENT BUT NOT RETURNING TO ITS SOURCE HOST
+-It works on all system(even on cmd)
+C:\Users\Administrator>netstat -ern (displays routing table on cmd)
+C:\Users\Administrator>route add 10.71.0.0 mask 255.255.0.0 10.71.1.4 (to route yourself for you to be able to ping it)
+*conf t
+no ip routing -- deletes all ip routing
+
+
+
+
+Ethernet1/0                10.1.4.5        YES TFTP   up                    up      
+Ethernet1/1                10.1.4.9        YES TFTP   up                    up      
+Ethernet1/2                10.1.1.10       YES TFTP   up                    up      
+from r4 cant ping 10.1.1.6 because it has no connected route into it
+
+recipe/command: ip route < not directly connected network IP> <subnet mask of not directly connected network> <Host IP of next hop> 
+
+@r4 - r2
+
+
+
+      3.0.0.0/32 is subnetted, 1 subnets
+C        3.3.3.3 is directly connected, Loopback3
+      10.0.0.0/8 is variably subnetted, 4 subnets, 2 masks
+C        10.1.1.4/30 is directly connected, Ethernet1/1
+L        10.1.1.6/32 is directly connected, Ethernet1/1
+C        10.1.1.8/30 is directly connected, Ethernet1/2
+L        10.1.1.9/32 is directly connected, Ethernet1/2
+
+you will use 10.1.1.4/30 because 10.1.1.6 is in the range of 10.1.1.4/30
+sol. ip route 10.1.1.4 255.255.255.252 10.1.1.9
+!              <network ip> <subnet mask> <next hop> 
+
+
+r4-r2
+conf t
+ip route 10.1.1.4 255.255.255.252 10.1.1.9
+!<network ip> <subnet mask> <next hop>
+end 
+
+r2-r4 
+conf t
+ip route 10.1.1.8 255.255.255.252 10.1.1.6
+!(10.1.1.6 is net IP of 10.1.1.9 & 10.1.1.10)
+end
+
+r3 - r1
+conf t
+ip route 10.1.1.0 255.255.255.252 10.1.1.5
+!(we used 10.1.1.0 255.255.255.252, it is a network so it will send all the connected ips to that network)
+end 
+
+r1 - r3 
+conf t
+ip route 10.1.1.4 255.255.255.252 10.1.1.2
+!(10.1.1.4 is net IP of 10.1.1.6 & 10.1.1.10)
+end
+
+r1 - r4
+conf t
+ip route 10.1.1.8 255.255.255.252 10.1.1.2
+!( we 10.1.1.8 255.255.255.252 because it is the network address(kalye) of 10.1.1.10 and use the next hop 10.1.1.2)
+end
+
+r4 - r1 
+conf t
+ip route 10.1.1.0 255.255.255.252 10.1.1.9
+!( we use 10.1.1.0 255.255.255.252 because it is the network address(kalye) of 10.1.1.1 and use the next hop 10.1.1.9)
+end
+
+
+(r1-r4 return to default for OSPF use later)
+conf t
+no ip routing
+ip routing
+end
+
+NOTES: 
+IF BOTH ENDS OF ROUTER WE USE THE NETWORK ADDRESS AND ITS SUBNET MASK AND THE NEXT HOP IS THE IP ADDRESS OF THE CONNECTED DEVICE INTERFACE 
+
+
+DYNAMIC ROUTING (EIGRP - OSPF - BGP)
+!prepare c1 and c2 for dhcp
+
+@c1
+conf t
+ip dhcp excluded-address 10.2.1.1 10.2.1.99
+ip dhcp pool vlan10
+!(show ip route to know the network add of vlan 10)
+network 10.2.1.0 255.255.255.0
+default-router 10.2.1.254
+!(last usable adddress) 
+end
+
+@A1
+!we need the a1 to distribute the dhcp ips
+conf t
+int e0/0
+no shut
+switchport mode access 
+switchport access vlan 10
+end
+
+@p1
+conf t
+int e0/0
+ip add dhcp
+no shut
+end
+
+@c2
+conf t
+!(vlan 20)
+ip dhcp excluded-address 10.2.2.1 10.2.2.99
+ip dhcp pool vlan20
+!(show ip route to know the network add of vlan 20)
+network 10.2.2.0 255.255.255.0
+default-router 10.2.2.254
+!(last usable adddress) 
+end
+
+@A2
+!we need the a1 to distribute the dhcp ips
+conf t
+int e1/0
+no shut
+switchport mode access 
+switchport access vlan 20
+end
+
+@p2
+conf t
+int e1/0
+ip add dhcp
+no shut
+end
+
+
+EIGRP Routing
+-The best dynamic routing protocol
+-Cisco Proprietary
+-Administrative distance 90 (internal) 170 (External)
+-Same AS number to other routers will link and advertises its routing table to its neighbors (they should share the same AS numbers) 
+
+EIGRP recipe:
+router eigrp ## !( ##AS - Autonomous System Number)
+no auto-summary !(the ip address will summarize it to classful address, so we configure it to no auto-summary) 
+network <directly connected networkIP> <wildcard mask of directly connected network> **we need to add wildcard mask to match it to its CIDR**
+**to get wildcard mask just -1  the increment 
+62inc-1= 61 bwildcard mask
+
+
+@c1 
+!c1 has 5 
+conf t
+router eigrp 100
+no auto-summary 
+network 10.1.4.4 0.0.0.3
+network 10.2.1.0 0.0.0.255
+network 10.2.2.0 0.0.0.255
+network 192.168.1.0 0.0.0.31
+end
+
+
+@c2
+!c2 has 5 
+conf t
+router eigrp 100
+no auto-summary 
+network 10.1.4.8 0.0.0.3
+network 10.2.1.0 0.0.0.255
+network 10.2.2.0 0.0.0.255
+network 192.168.1.128 0.0.0.31
+end
+
+EIGRP configuration on INTERNAL NETWORK
+r4
+conf t
+router eigrp 100
+no auto-summary
+network 10.1.4.4 0.0.0.3
+network 10.1.4.8 0.0.0.3
+end
+
+we did this configuration for r4 because the inside connected interfaces are e1/0 and e1/1, 
+
+Gateway of last resort is not set
+
+      4.0.0.0/32 is subnetted, 1 subnets
+C        4.4.4.4 is directly connected, Loopback4
+      10.0.0.0/8 is variably subnetted, 22 subnets, 3 masks
+C        10.1.1.8/30 is directly connected, Ethernet1/2
+L        10.1.1.10/32 is directly connected, Ethernet1/2
+C        10.1.4.4/30 is directly connected, Ethernet1/0
+L        10.1.4.5/32 is directly connected, Ethernet1/0
+C        10.1.4.8/30 is directly connected, Ethernet1/1
+L        10.1.4.9/32 is directly connected, Ethernet1/1
+C        10.100.10.0/27 is directly connected, Loopback108
+L        10.100.10.1/32 is directly connected, Loopback108
+C        10.100.10.32/27 is directly connected, Loopback101
+L        10.100.10.33/32 is directly connected, Loopback101
+C        10.100.10.64/27 is directly connected, Loopback102
+L        10.100.10.65/32 is directly connected, Loopback102
+C        10.100.10.96/27 is directly connected, Loopback103
+L        10.100.10.97/32 is directly connected, Loopback103
+C        10.100.10.128/27 is directly connected, Loopback104
+L        10.100.10.129/32 is directly connected, Loopback104
+C        10.100.10.160/27 is directly connected, Loopback105
+L        10.100.10.161/32 is directly connected, Loopback105
+C        10.100.10.192/27 is directly connected, Loopback106
+L        10.100.10.193/32 is directly connected, Loopback106
+C        10.100.10.224/27 is directly connected, Loopback107
+L        10.100.10.225/32 is directly connected, Loopback107
+
+in this table we can see the ip address of the CONNECTED interface e1/0 and e1/1. for e1/0 is 10.1.4.4/30(connected ip of 10.1.4.5) or in configuration its "network 10.1.4.4 0.0.0.3" and for e1/1 is 10.1.4.8/30(connected ip of 10.1.4.9/32) is "network 10.1.4.8 0.0.0.3"
+
+full command is:
+conf t
+router eigrp 100
+no auto-summary
+network 10.1.4.4 0.0.0.3 (10.1.4.5 via e1/0)
+network 10.1.4.8 0.0.0.3 (10.1.4.9 via e1/1)
+end
+
+
+OSPF(Open Shortest Path First)
+-Multi Vendor Dynamic Routing
+-Implements Dijkstra algorithm
+**ospf chooses the fastest path
+-Administrative  Distance of 110
+-Advertise by AREA
+*AREA 0 is the backbone
+
+OSPF ROUTER ROLES ELECTION:
+DR- Designated router (R3 between r4 and r3)
+BDR- Back-up Designated Router (r3 is vice mayor over area 0 or to r2)
+- (NONE or DROther) - Router with special administrative duty
+ABR- AREA BOUNDARY ROUTER
+ASBR- AUTONOMOUS SYSTEM BOUNDARY ROUTER
+
+OSPF LSA (LINK STATE ADVERTISEMENT TYPES)
+1. TYPE 1 (ROUTER LSA)- Advertising the "O" in routing table
+2. TYPE 2 (NETWORK LSA)- Advertised by DR (Designated Router)
+3. TYPE 3 (SUMMARY LSA)- Advertising the "O IA" 
+4. TYPE 4 (ASBR SUMMARY LSA)- Advertising the  Metric
+5. TYPE 5 (AS External)- Advertising "O E2"
+6. TYPE 6 (
+
+OSPF STATES: DOWN > INIT > TWO-WAY > EX START > EXCHANGE > LOADING > FULL
+
+
+recipe/command:
+
+conf t
+router ospf # (#-process ID) 
+router-id <ip address, mostly loopback>
+network <Directly connected Network> <Wildcard of DCN> Area $ ($- area number for ex; Area 0)
+
+
+@r4 
+config t
+router ospf 1
+router-id 4.4.4.4 
+network 10.1.1.8 0.0.0.3 area 34
+network 4.4.4.4 0.0.0.0 area 34
+end
+
+@r3
+config t
+router ospf 1
+router-id 3.3.3.3 
+network 10.1.1.8 0.0.0.3 area 34
+network 3.3.3.3 0.0.0.0 area 0
+!we need the second network based on the rotuer's  loopback
+network 10.1.1.4 0.0.0.3 area 0 
+!connected via r3-r2
+end
+
+@r2
+config t
+router ospf 1
+router-id 2.2.2.2 
+network 10.1.1.0 0.0.0.3 area 12
+network 10.1.1.4 0.0.0.3 area 0 
+network 2.2.2.2 0.0.0.0 area 0
+end
+
+@r1
+config t
+router ospf 1
+router-id 1.1.1.1 
+network 10.1.1.0 0.0.0.3 area 12
+network 1.1.1.1 0.0.0.0 area 12
+end
+
+BGP ROUTING (BORDER GATEWAY PROTOCOL)
+-Mostly used for WAN
+-Using Autonomous System Number
+*different AS still meets unlike eigrp
+-Used by ISP and Large Corporations
+-Other company has their own Autonomous System like Globe telecom
+-If you manage BGP this means 
+*BiGPayroll 
+**payroll is huge when you manage BGP
+
+BGP Recipe/Command:
+conf t
+router bgp # (#-AS number)
+bgp log-neighbor-changes 
+neighbor <direct IP of next peer> remote-as # (#-AS number of neighbor>
+network <netIP between this host and neighbor> mask <S.M of neighbor>
+end
+ins ISL "do sh ip route | inc C" to see netmask of its connected interface network
+BGP STATES: NOTIFICATION>OPEN>KEEP-ALIVE>UPDATE
+
+
+@R1
+conf t
+router bgp 1
+bgp log-neighbor-changes
+!R1 has 3 neighbors which are Globe,PLDT, and Converge
+!R1 has 4 network
+neighbor 208.8.8.4 remote-as 45
+neighbor 207.7.7.1 remote-as 2
+neighbor 209.9.9.3 remote-as 3
+network 208.8.8.0 mask 255.255.255.0
+network 207.7.7.0 mask 255.255.255.0
+network 209.9.9.3 mask 255.255.255.0
+network 10.1.1.0 mask 255.255.255.252
+end
+
+
+@I1-Converge 
+conf t
+router bgp 45
+bgp log-neighbor-changes
+!R1 has 3 neighbors which are Globe,PLDT, and Converge
+!R1 has 4 network
+neighbor 208.8.8.1 remote-as 1
+neighbor 24.2.4.2 remote-as 2
+neighbor 45.4.5.5 remote-as 45
+network 208.8.8.0 mask 255.255.255.0
+network 24.2.4.0 mask 255.255.255.0
+network 45.4.5.0 mask 255.255.255.0
+!if it doesnt ping back
+!PretendInternet
+network 0.0.0.0 
+ip route 0.0.0.0 0.0.0.0 null 0
+!this configuration will instant drop whatever ips falls in 0.0.0.0
+ip route 10.0.0.0 255.0.0.0 208.8.8.1
+end
+
+
+@I2-PLDT 
+conf t
+router bgp 2
+bgp log-neighbor-changes
+neighbor 25.2.5.5 remote-as 45
+neighbor 24.2.4.4 remote-as 45
+neighbor 207.7.7.1 remote-as 1
+neighbor 32.3.2.3 remote-as 3
+network 25.2.5.0 mask 255.255.255.0
+network 24.2.4.0 mask 255.255.255.0
+network 207.7.7.0 mask 255.255.255.0
+network 32.3.2.0 mask 255.255.255.0
+!if it doesnt ping back
+!PretendInternet
+network 0.0.0.0 
+ip route 0.0.0.0 0.0.0.0 null 0
+!this configuration will instant drop whatever ips falls in 0.0.0.0
+ip route 10.0.0.0 255.0.0.0 207.7.7.1
+!this is where the ping goes back
+end
+
+@I3-Globe
+conf t
+router bgp 3
+bgp log-neighbor-changes
+neighbor 35.3.5.5 remote-as 45
+neighbor 32.3.2.2 remote-as 2
+neighbor 209.9.9.1 remote-as 1
+network 35.3.5.0 mask 255.255.255.0
+network 32.3.2.0 mask 255.255.255.0
+network 209.9.9.0 mask 255.255.255.0
+!if it doesnt ping back
+!PretendInternet
+network 0.0.0.0 
+ip route 0.0.0.0 0.0.0.0 null 0
+!this configuration will instant drop whatever ips falls in 0.0.0.0
+ip route 10.0.0.0 255.0.0.0 209.9.9.1
+!this is where the ping goes back
+end
+
+@I4-GoogleDNS
+conf t
+router bgp  45
+bgp log-neighbor-changes
+neighbor 35.3.5.3 remote-as 3
+neighbor 25.2.5.2 remote-as 2
+neighbor 45.4.5.4 remote-as 45
+network 35.3.5.0 mask 255.255.255.0
+network 25.2.5.0 mask 255.255.255.0
+network 45.4.5.0 mask 255.255.255.0
+network 8.8.8.8 mask 255.255.255.0
+end
+!if it doesnt ping back
+!PretendInternet
+network 0.0.0.0 
+ip route 0.0.0.0 0.0.0.0 null 0
+!this configuration will instant drop whatever ips falls in 0.0.0.0
+ip route 10.0.0.0 255.0.0.0 209.9.9.1
+!this is where the ping goes back
+end
+
+FOR R2 TO PING GOOGLEDNS WE NEED TO CONFIGURE R1
+
+ROUTE REDISTRIBUTION (Translates different routing protocols (BGP TO OSPF))
+
+@R1(half bgp half ospf) and @r4(half eigrp half ospf)
+
+
+@R1(BGP/OSPF Redistribution)
+conf t
+router ospf 1
+default-information originate always (distributes its routing table to its neighbor router inside OSPF)
+end
+
+@R4(OSPF/EIGRP REDISTRIBUTION)
+conf t
+router ospf 1
+!redistributes from eigrp to ospf
+redistribute eigrp 100 subnets
+exit
+
+!ospf to eigrp
+conf t
+router eigrp 100
+redistribute ospf 1 metric 1544 2000 255 1 1500
+                           (b/w) (delay) (reliability) (loading) (MTU)
+end
+
+DEFAULT STATIC FOR P1 AND P2, configuring their gateway of last resort
+
+@p1 
+conf t
+ip route 0.0.0.0 0.0.0.0 10.2.1.1
+end
+!default gateway next hop to its vlan ip address 
+
+@p2
+conf t
+ip route 0.0.0.0 0.0.0.0 10.2.2.1
+end
+
+ping 8.8.8.8
+traceroute 8.8.8.8
+
+
+NOTES: STATIC ROUTES CANT BE OVERWRITTEN BECAUSE STATIC ROUTING HAS LOWER METRICS WHERE OSPF HAS 110 AND STATIC HAS 1
+
+
+https://github.com/JustBrag/ccna2/blob/main/day3CompleteRouting.txt
