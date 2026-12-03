@@ -88,7 +88,7 @@ BEST PRACTICE IN ROUTING, THE TWO RULES OF PINGABLES.
 
 STATIC ROUTING
 
--ADMINISTRATIVE DISTANCE(AD) is 2
+-ADMINISTRATIVE DISTANCE(AD) is 1
 -Also known as MANUAL ROUTING
 -Applying static routes requires 2 way configuration
 *each router should route theirself vice versa 
